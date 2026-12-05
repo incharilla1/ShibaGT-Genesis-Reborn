@@ -556,7 +556,21 @@ namespace ShibaGTGenesisReborn.Menu
         public static System.Collections.Generic.List<ButtonInfo> favoriteButtons = new System.Collections.Generic.List<ButtonInfo>();
 
         private static readonly Vector3 baseMenuScale = new Vector3(0.1f, 0.3f, 0.3825f);
-        public static Vector3 defaultMenuScale => baseMenuScale * menuSizes[menuSizeIndex % menuSizes.Length];
+        private static float PlayerMenuScale
+        {
+            get
+            {
+                GorillaLocomotion.GTPlayer player = GorillaLocomotion.GTPlayer.Instance;
+                if (player == null) return 1f;
+
+                float scale = player.transform.localScale.x;
+                return float.IsNaN(scale) || float.IsInfinity(scale) || scale <= 0f
+                    ? 1f
+                    : Mathf.Clamp(scale, 0.05f, 10f);
+            }
+        }
+
+        public static Vector3 defaultMenuScale => baseMenuScale * menuSizes[menuSizeIndex % menuSizes.Length] * PlayerMenuScale;
         public static float menuOpenTime;
         public static bool isMenuAnimating;
 
