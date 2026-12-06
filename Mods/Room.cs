@@ -521,7 +521,8 @@ namespace ShibaGTGenesisReborn.Mods
             GTRecorder recorder = GetActiveGTRecorder();
             if (recorder == null) return;
 
-            recorder.DebugEchoMode = enable;
+            if (recorder.DebugEchoMode != enable)
+                recorder.DebugEchoMode = enable;
         }
 
         public static void SetMicrophonePitch(float pitch)

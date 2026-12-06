@@ -52,8 +52,44 @@ namespace ShibaGTGenesisReborn.Patches
 
         private static void Postfix(VRRig __instance)
         {
-            __instance.transform.localScale = Vector3.Scale(__instance.transform.localScale, Scale);
+            __instance.transform.localScale = Scale * __instance.scaleFactor;
             __instance.head.rigTarget.localScale = Vector3.one * HeadScale;
+        }
+    }
+
+    [HarmonyPatch(typeof(VRMapIndex), "MapMyFinger")]
+    internal static class FreezeIndexPatch
+    {
+        private static bool Prefix(VRMapIndex __instance)
+        {
+            if (!LocalRigPatch.FrozenFingers) return true;
+            __instance.calcT = 0f;
+            __instance.LerpFinger(1f, false);
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(VRMapMiddle), "MapMyFinger")]
+    internal static class FreezeMiddlePatch
+    {
+        private static bool Prefix(VRMapMiddle __instance)
+        {
+            if (!LocalRigPatch.FrozenFingers) return true;
+            __instance.calcT = 0f;
+            __instance.LerpFinger(1f, false);
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(VRMapThumb), "MapMyFinger")]
+    internal static class FreezeThumbPatch
+    {
+        private static bool Prefix(VRMapThumb __instance)
+        {
+            if (!LocalRigPatch.FrozenFingers) return true;
+            __instance.calcT = 0f;
+            __instance.LerpFinger(1f, false);
+            return false;
         }
     }
 
@@ -66,16 +102,6 @@ namespace ShibaGTGenesisReborn.Patches
         private static void Postfix(VRRig __instance)
         {
             if (!(__instance.isLocal || __instance.isOfflineVRRig)) return;
-
-            if (FrozenFingers)
-            {
-                foreach (VRMap finger in new VRMap[] { __instance.leftIndex, __instance.leftMiddle, __instance.leftThumb, __instance.rightIndex, __instance.rightMiddle, __instance.rightThumb })
-                {
-                    finger.calcT = 0f;
-                    finger.LerpFinger(1f, false);
-                }
-            }
-
             if (!(BodyTracking || Noodle || Bobble || Moonwalk)) return;
             Transform rig = __instance.transform, head = __instance.head.rigTarget, left = __instance.leftHand.rigTarget, right = __instance.rightHand.rigTarget;
             float dt = Mathf.Max(Time.deltaTime, 0.001f);

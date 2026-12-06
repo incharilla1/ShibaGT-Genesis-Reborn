@@ -351,58 +351,5 @@ namespace ShibaGTGenesisReborn.Mods
                 elevator.UpdateLocalState(open ? GRElevator.ElevatorState.DoorBeginOpening : GRElevator.ElevatorState.DoorBeginClosing);
             }
         }
-
-        public static void AntiBan()
-        {
-            if (!Main.GetIndex("Anti Ban [Private]").enabled) return;
-            if (Time.time < Patches.AntiCheatPatches.GamemodePatch.antiBanCooldown) return;
-            Patches.AntiCheatPatches.GamemodePatch.antiBanCooldown = Time.time + 3f;
-
-            GorillaComputer computer = GorillaComputer.instance;
-            PhotonNetworkController controller = PhotonNetworkController.Instance;
-            if (computer == null || controller == null) return;
-
-            string[] allowedMaps = computer.allowedMapsToJoin;
-            if (allowedMaps.Length == 0) return;
-
-            int mapIndex = Mathf.Clamp(computer.groupMapJoinIndex, 0, allowedMaps.Length - 1);
-            GorillaNetworkJoinTrigger trigger = computer.GetJoinTriggerForZone(allowedMaps[mapIndex]);
-            GorillaFriendCollider collider = computer.friendJoinCollider;
-
-            int others = collider.playerIDsCurrentlyTouching.Count;
-            if (collider.playerIDsCurrentlyTouching.Contains(NetworkSystem.Instance.LocalPlayer.UserId)) others--;
-            if (others < 1) return;
-
-            if (FriendshipGroupDetection.Instance.IsInParty)
-            {
-                if (trigger.CanPartyJoin())
-                {
-                    Patches.AntiCheatPatches.GamemodePatch.antiBanJoinPending = true;
-                    controller.AttemptToJoinPublicRoom(trigger, GorillaNetworking.JoinType.ForceJoinWithParty);
-                }
-                return;
-            }
-
-            if (!NetworkSystem.Instance.InRoom || !NetworkSystem.Instance.SessionIsPrivate)
-            {
-                NotificationLib.SendNotification(NotificationLib.NotificationType.Error, "You arent in a private room");
-                return;
-            }
-
-            controller.SetFriendIDList(collider.playerIDsCurrentlyTouching);
-            controller.shuffler = Random.Range(0, 99).ToString().PadLeft(2, '0') + Random.Range(0, 99999999).ToString().PadLeft(8, '0');
-            controller.keyStr = Random.Range(0, 99999999).ToString().PadLeft(8, '0');
-
-            object[] followData = { controller.shuffler, controller.keyStr };
-            foreach (NetPlayer player in RoomSystem.PlayersInRoom)
-            {
-                if (player != NetworkSystem.Instance.LocalPlayer && collider.playerIDsCurrentlyTouching.Contains(player.UserId))
-                    RoomSystem.SendEvent(4, followData, new NetEventOptions { TargetActors = new[] { player.ActorNumber } }, false);
-            }
-
-            PhotonNetwork.SendAllOutgoingCommands();
-            Patches.AntiCheatPatches.GamemodePatch.antiBanJoinPending = true;
-            controller.AttemptToJoinPublicRoom(trigger, GorillaNetworking.JoinType.JoinWithNearby, null, false);
-        }
     }
 }

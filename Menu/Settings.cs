@@ -116,6 +116,9 @@ namespace ShibaGTGenesisReborn
             "Trigger"
         };
 
+        [Setting] public static int disconnectButtonIndex = 0;
+        public static readonly string[] disconnectButtonNames = { "Up", "Left", "Right" };
+
         [Setting] public static bool roundedMenu = false;
     }
 }

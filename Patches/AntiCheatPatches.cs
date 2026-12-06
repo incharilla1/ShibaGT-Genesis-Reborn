@@ -150,20 +150,5 @@ namespace ShibaGTGenesisReborn.Patches
                 return false;
             }
         }
-
-        [HarmonyPatch(typeof(GorillaNetworkJoinTrigger), "GetFullDesiredGameModeString")]
-        public class GamemodePatch
-        {
-            public static bool antiBanJoinPending;
-            public static float antiBanCooldown;
-            private static void Postfix(ref string __result)
-            {
-                if (antiBanJoinPending)
-                {
-                    __result = "private;DEFAULT;MODDED_Casual;;";
-                    antiBanJoinPending = false;
-                }
-            }
-        }
     }
 }

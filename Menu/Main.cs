@@ -266,6 +266,8 @@ namespace ShibaGTGenesisReborn.Menu
         private static string Escape(string text) =>
             text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", "\\n").Replace("\t", " ");
 
+        private static float nextFpsUpdate;
+
         private void Update()
         {
             Preferences.UpdateAutoSave();
@@ -381,8 +383,9 @@ namespace ShibaGTGenesisReborn.Menu
 
             try
             {
-                if (fpsObject != null)
+                if (fpsObject != null && Time.unscaledTime >= nextFpsUpdate)
                 {
+                    nextFpsUpdate = Time.unscaledTime + 0.25f;
                     fpsObject.text = (isSearching || isChangingTitle) ? "" : "FPS: " + Mathf.Ceil(1f / Time.unscaledDeltaTime).ToString();
                 }
 
@@ -563,7 +566,7 @@ namespace ShibaGTGenesisReborn.Menu
                 GorillaLocomotion.GTPlayer player = GorillaLocomotion.GTPlayer.Instance;
                 if (player == null) return 1f;
 
-                float scale = player.transform.localScale.x;
+                float scale = player.scale;
                 return float.IsNaN(scale) || float.IsInfinity(scale) || scale <= 0f
                     ? 1f
                     : Mathf.Clamp(scale, 0.05f, 10f);
@@ -1148,18 +1151,25 @@ namespace ShibaGTGenesisReborn.Menu
 
             if (disconnectButton)
             {
+                int posIdx = Settings.disconnectButtonIndex % 3;
+                bool isSidePos = posIdx > 0;
+                float sideY = posIdx == 1 ? 0.62f : -0.62f;
+                Vector3 btnScale = isSidePos ? new Vector3(0.09f, 0.18f, 0.35f) : new Vector3(0.09f, 0.4f, 0.09f);
+                Vector3 btnPos = isSidePos ? new Vector3(0.56f, sideY, 0f) : new Vector3(0.56f, 0f, 0.57f);
+                Vector3 txtPos = isSidePos ? new Vector3(0.064f, sideY * 0.3f, 0f) : new Vector3(0.064f, 0f, 0.22f);
+
                 GameObject disconnectbutton = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 UnityEngine.Object.Destroy(disconnectbutton.GetComponent<Rigidbody>());
                 disconnectbutton.GetComponent<BoxCollider>().isTrigger = true;
                 disconnectbutton.transform.parent = menu.transform;
                 disconnectbutton.transform.rotation = Quaternion.identity;
-                disconnectbutton.transform.localScale = new Vector3(0.09f, 0.4f, 0.09f);
-                disconnectbutton.transform.localPosition = new Vector3(0.56f, 0f, 0.57f);
+                disconnectbutton.transform.localScale = btnScale;
+                disconnectbutton.transform.localPosition = btnPos;
                 disconnectbutton.GetComponent<Renderer>().material.color = buttonColors[0].colors[0].color;
                 ColorChanger ccDisc = disconnectbutton.AddComponent<ColorChanger>();
                 ccDisc.colorInfo = buttonColors[0];
                 ccDisc.Start();
-                if (Settings.roundedMenu) ApplyRoundedMesh(disconnectbutton, 0.4f, 0.09f, 0.014f);
+                if (Settings.roundedMenu) ApplyRoundedMesh(disconnectbutton, btnScale.y, btnScale.z, 0.014f);
                 if (showOutline)
                 {
                     OutlineObj(disconnectbutton, outlineColor, outlineColor, false, 3);
@@ -1182,9 +1192,8 @@ namespace ShibaGTGenesisReborn.Menu
                 discontext.resizeTextMinSize = 0;
 
                 RectTransform rectt = discontext.GetComponent<RectTransform>();
-                rectt.localPosition = Vector3.zero;
                 rectt.sizeDelta = new Vector2(0.2f, 0.03f);
-                rectt.localPosition = new Vector3(0.064f, 0f, 0.22f);
+                rectt.localPosition = txtPos;
                 rectt.rotation = Quaternion.Euler(new Vector3(180f, 90f, 90f));
             }
 
@@ -1522,6 +1531,8 @@ namespace ShibaGTGenesisReborn.Menu
             }
         }
 
+        private static Transform cachedVcam;
+
         public static void RecenterMenu(bool isRightHanded, bool isKeyboardCondition)
         {
             if (!isKeyboardCondition)
@@ -1605,11 +1616,10 @@ namespace ShibaGTGenesisReborn.Menu
 
                 if (shoulderCamera != null)
                 {
-                    Transform vcam = shoulderCamera.transform.Find("CM vcam1");
-                    if (vcam != null)
-                    {
-                        vcam.gameObject.SetActive(false);
-                    }
+                    if (cachedVcam == null || cachedVcam.parent != shoulderCamera.transform)
+                        cachedVcam = shoulderCamera.transform.Find("CM vcam1");
+                    if (cachedVcam != null && cachedVcam.gameObject.activeSelf)
+                        cachedVcam.gameObject.SetActive(false);
                 }
 
                 if (TPC != null)
@@ -1642,7 +1652,7 @@ namespace ShibaGTGenesisReborn.Menu
                         catch { }
                     }
 
-                    if (isClick && menu != null)
+                    if (isClick && menu != null && Time.time > Classes.Button.buttonCooldown)
                     {
                         Vector2 mousePos = Vector2.zero;
                         try { mousePos = Input.mousePosition; } catch { }
@@ -1668,28 +1678,20 @@ namespace ShibaGTGenesisReborn.Menu
 
                                 Vector3 c = rend.bounds.center;
                                 Vector3 e = rend.bounds.extents;
-                                Vector3[] corners = new Vector3[]
-                                {
-                                    TPC.WorldToScreenPoint(new Vector3(c.x - e.x, c.y - e.y, c.z - e.z)),
-                                    TPC.WorldToScreenPoint(new Vector3(c.x + e.x, c.y - e.y, c.z - e.z)),
-                                    TPC.WorldToScreenPoint(new Vector3(c.x - e.x, c.y + e.y, c.z - e.z)),
-                                    TPC.WorldToScreenPoint(new Vector3(c.x + e.x, c.y + e.y, c.z - e.z)),
-                                    TPC.WorldToScreenPoint(new Vector3(c.x - e.x, c.y - e.y, c.z + e.z)),
-                                    TPC.WorldToScreenPoint(new Vector3(c.x + e.x, c.y - e.y, c.z + e.z)),
-                                    TPC.WorldToScreenPoint(new Vector3(c.x - e.x, c.y + e.y, c.z + e.z)),
-                                    TPC.WorldToScreenPoint(new Vector3(c.x + e.x, c.y + e.y, c.z + e.z)),
-                                };
-
                                 float minX = float.MaxValue, minY = float.MaxValue;
                                 float maxX = float.MinValue, maxY = float.MinValue;
-                                for (int k = 0; k < corners.Length; k++)
+                                for (int k = 0; k < 8; k++)
                                 {
-                                    if (corners[k].z > 0)
+                                    Vector3 corner = TPC.WorldToScreenPoint(new Vector3(
+                                        (k & 1) == 0 ? c.x - e.x : c.x + e.x,
+                                        (k & 2) == 0 ? c.y - e.y : c.y + e.y,
+                                        (k & 4) == 0 ? c.z - e.z : c.z + e.z));
+                                    if (corner.z > 0)
                                     {
-                                        if (corners[k].x < minX) minX = corners[k].x;
-                                        if (corners[k].x > maxX) maxX = corners[k].x;
-                                        if (corners[k].y < minY) minY = corners[k].y;
-                                        if (corners[k].y > maxY) maxY = corners[k].y;
+                                        if (corner.x < minX) minX = corner.x;
+                                        if (corner.x > maxX) maxX = corner.x;
+                                        if (corner.y < minY) minY = corner.y;
+                                        if (corner.y > maxY) maxY = corner.y;
                                     }
                                 }
 
@@ -2209,6 +2211,8 @@ namespace ShibaGTGenesisReborn.Menu
             sideEffect?.Invoke();
         }
 
+        private static float nextWelcomeScan;
+
         public static void UpdateBoardText()
         {
             if (cocHeading == null)
@@ -2226,11 +2230,12 @@ namespace ShibaGTGenesisReborn.Menu
             if (shoulderCamera == null)
                 shoulderCamera = GameObject.Find("Shoulder Camera");
 
-            if (welcomeText == null || welcomeHint == null)
+            if ((welcomeText == null || welcomeHint == null) && Time.time >= nextWelcomeScan)
             {
+                nextWelcomeScan = Time.time + 30f;
                 TMP_Text[] texts = UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.None);
-                welcomeText ??= texts.FirstOrDefault(t => t.text.ToUpper().Contains("WELCOME TO GORILLA TAG"));
-                welcomeHint ??= texts.FirstOrDefault(t => t.text.ToUpper().Contains("HEAD OUTSIDE"));
+                if (welcomeText == null) welcomeText = texts.FirstOrDefault(t => t.text != null && t.text.IndexOf("WELCOME TO GORILLA TAG", StringComparison.OrdinalIgnoreCase) >= 0);
+                if (welcomeHint == null) welcomeHint = texts.FirstOrDefault(t => t.text != null && t.text.IndexOf("HEAD OUTSIDE", StringComparison.OrdinalIgnoreCase) >= 0);
             }
             if (welcomeText != null)
             {
@@ -2353,8 +2358,8 @@ namespace ShibaGTGenesisReborn.Menu
         {
             if (keyboardRoot != null) UnityEngine.Object.Destroy(keyboardRoot);
             keyboardRoot = new GameObject("Keyboard");
-            keyboardRoot.transform.localScale = baseMenuScale;
-            keyboardRoot.transform.position = Vector3.Scale(KeyboardPivot, baseMenuScale);
+            keyboardRoot.transform.localScale = defaultMenuScale;
+            keyboardRoot.transform.position = Vector3.Scale(KeyboardPivot, defaultMenuScale);
             GameObject keys = new GameObject("Keys");
             keys.transform.SetParent(keyboardRoot.transform, false);
             keys.transform.localPosition = -KeyboardPivot;

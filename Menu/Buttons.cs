@@ -126,6 +126,7 @@ namespace ShibaGTGenesisReborn.Menu
                 new ButtonInfo { buttonText = "Fly (B)", method =() => mods.CarMonkeyandfly(15f, true), isTogglable = true, toolTip = "Hold B to fly where you look" },
                 new ButtonInfo { buttonText = "Velocity Fly", method =() => mods.VelocityFly(), isTogglable = true, toolTip = "Hold secondary to fly where you look" },
                 new ButtonInfo { buttonText = "Dash (B)", method =() => mods.Dash(), isTogglable = true, toolTip = "Press B to dash where you look" },
+                new ButtonInfo { buttonText = "Dash Sword", method =() => DashSword.Run(), disableMethod = () => DashSword.Kill(), isTogglable = true, toolTip = "Swing the sword to dash where you swing" },
                 new ButtonInfo { buttonText = "Speed Boost", method =() => mods.SpeedBoost(), disableMethod =() => mods.DisableSpeedBoost(), isTogglable = true, toolTip = "Move faster (change level in movement settings)" },
                 new ButtonInfo { buttonText = "Predictions", method =() => mods.Predictions(), disableMethod =() => mods.DisablePredictions(), isTogglable = true, toolTip = "Small hand movements push further (change level in movement settings)" },
                 new ButtonInfo { buttonText = "Momentum Keeper", method =() => mods.MomentumKeeper(), isTogglable = true, toolTip = "Keep your speed when you hit walls in the air" },
@@ -238,7 +239,7 @@ namespace ShibaGTGenesisReborn.Menu
                 new ButtonInfo { buttonText = "Voice Harmonizer", enableMethod =() => mods.harmonizerMic = true, disableMethod =() => mods.harmonizerMic = false, isTogglable = true, toolTip = "Harmonic choir voice modulation" },
                 new ButtonInfo { buttonText = "Clean Microphone", enableMethod =() => mods.cleanMic = true, disableMethod =() => mods.cleanMic = false, isTogglable = true, toolTip = "Studio clean microphone with noise gate & compressor" },
                 new ButtonInfo { buttonText = "Fix Microphone", method =() => mods.FixMicrophone(), isTogglable = false, toolTip = "Reset and repair microphone settings" },
-                new ButtonInfo { buttonText = "Hear Self", method =() => mods.HearSelf(true), disableMethod =() => mods.HearSelf(false), isTogglable = true, toolTip = "Hear your own microphone live to test audio" },
+                new ButtonInfo { buttonText = "Hear Self", enableMethod =() => mods.HearSelf(true), disableMethod =() => mods.HearSelf(false), isTogglable = true, toolTip = "Hear your own microphone live to test audio" },
                 new ButtonInfo { buttonText = "Noise Cancellation", method =() => mods.NoiseCancellation(), disableMethod =() => mods.DisableNoiseCancellation(), isTogglable = true, toolTip = "Gate out background noise via VAD threshold" },
 
                 new ButtonInfo { buttonText = "Waterbend", method =() => mods.WaterSplash(), isTogglable = true, toolTip = "Splash water around hands" },
@@ -333,12 +334,7 @@ namespace ShibaGTGenesisReborn.Menu
             },
 
             new ButtonInfo[]
-            { // overpowered [8]
-                new ButtonInfo { buttonText = "Anti Ban [Private]", method =() => mods.AntiBan(), isTogglable = false, toolTip = "Sets any rock monkey game into infection", needsMaster = true },
-
-                new ButtonInfo { buttonText = "Tag To Infection (Master)", method =() => { if (GorillaGameManager.instance is GorillaTagManager manager) manager.infectedModeThreshold = 1; }, isTogglable = false, toolTip = "Sets any rock monkey game into infection", needsMaster = true },
-                new ButtonInfo { buttonText = "Infection To Tag (Master)", method =() =>  { if (GorillaGameManager.instance is GorillaTagManager manager) manager.infectedModeThreshold = PhotonNetwork.CurrentRoom.MaxPlayers + 1; }, isTogglable = true, toolTip = "Sets any infection game into rock monkey", needsMaster = true },
-
+            { // overpowered [8]d
                 new ButtonInfo { buttonText = "Kick All [Dont leave stump]", method =() => mods.FollowMeBro(), isTogglable = false, toolTip = "kicks everybody in the group join collider" },
                 new ButtonInfo { buttonText = "Show me the friend bound", method =() => mods.highlightFriendBound(), disableMethod =() => mods.fuckoffFriendBounds(), isTogglable = true, toolTip = "Show the nearby group collider bounds" },
 
@@ -388,6 +384,7 @@ namespace ShibaGTGenesisReborn.Menu
                 new ButtonInfo { buttonText = "Folder Button", enableMethod =() => FolderButton = true, disableMethod =() => FolderButton = false, enabled = FolderButton, toolTip = "Show folder button" },
                 new ButtonInfo { buttonText = "Search Button", enableMethod =() => SearchButton = true, disableMethod =() => SearchButton = false, enabled = SearchButton, toolTip = "Show search button" },
                 new ButtonInfo { buttonText = "Leave Button", enableMethod =() => SettingsMods.EnableDisconnectButton(), disableMethod =() => SettingsMods.DisableDisconnectButton(), enabled = disconnectButton, toolTip = "Show disconnect button" },
+                new ButtonInfo { buttonText = "LeavePos", pmButton = true, overlapText = "Disconnect Pos: " + Settings.disconnectButtonNames[Settings.disconnectButtonIndex], isTogglable = false, method =() => Main.Change("LeavePos", ref Settings.disconnectButtonIndex, Settings.disconnectButtonNames, () => Main.RecreateMenu(), "Disconnect Pos: "), toolTip = "Cycle disconnect button position (Up, Left, Right)" },
                 new ButtonInfo { buttonText = "Remove All Prefs", method =() => Preferences.Reset(), isTogglable = false, enabled = false, toolTip = "Reset saved preferences" },
                 new ButtonInfo { buttonText = "PPos", pmButton = true,overlapText = "Page Buttons: " + Settings.pageButtonNames[Settings.pageButtonIndex], isTogglable = false, method =() => mods.SwitchPagePos(), enabled = false, toolTip = "Cycle page navigation mode (ShibaGT, Sides, Grip, Trigger)" },
                 new ButtonInfo { buttonText = "Keybinds", method =() => SettingsMods.keybinds(), toolTip = "Keybind manager", isTogglable = false },
@@ -452,6 +449,7 @@ namespace ShibaGTGenesisReborn.Menu
 
             new ButtonInfo[]
             { // Players in Room [19]
+
             },
 
             new ButtonInfo[]
@@ -523,6 +521,9 @@ namespace ShibaGTGenesisReborn.Menu
 
             new ButtonInfo[]
             { // Master [28]
+                new ButtonInfo { buttonText = "Tag To Infection (Master)", method =() => { if (GorillaGameManager.instance is GorillaTagManager manager) manager.infectedModeThreshold = 1; }, isTogglable = false, toolTip = "Sets any rock monkey game into infection", needsMaster = true },
+                new ButtonInfo { buttonText = "Infection To Tag (Master)", method =() =>  { if (GorillaGameManager.instance is GorillaTagManager manager) manager.infectedModeThreshold = PhotonNetwork.CurrentRoom.MaxPlayers + 1; }, isTogglable = true, toolTip = "Sets any infection game into rock monkey", needsMaster = true },
+
                 new ButtonInfo { buttonText = "Infect Gun (Master)", method =() => mods.InfectGun(), isTogglable = true, toolTip = "Shoot a player to infect them", needsMaster = true },
                 new ButtonInfo { buttonText = "Infect All (Master)", method =() => mods.InfectAll(), isTogglable = false, toolTip = "Infect everyone but you", needsMaster = true },
                 new ButtonInfo { buttonText = "Cure Gun (Master)", method =() => mods.CureGun(), isTogglable = true, toolTip = "Shoot a player to cure them", needsMaster = true },

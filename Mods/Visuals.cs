@@ -112,20 +112,21 @@ namespace ShibaGTGenesisReborn.Mods
 
             if (tooFar)
             {
-                Vector3 originalPos = GorillaTagger.Instance.myVRRig.transform.position;
-                NetworkingLibrary.SendRigPosition(closestPos);
+                bool inRoom = NetworkSystem.Instance.InRoom && GorillaTagger.Instance.myVRRig != null;
+                Vector3 originalPos = VRRig.LocalRig.transform.position;
+                if (inRoom) NetworkingLibrary.SendRigPosition(closestPos);
 
                 Color c = strobe ? new Color(UnityEngine.Random.value, UnityEngine.Random.value, UnityEngine.Random.value) : Color.HSVToRGB(Mathf.Repeat(Time.time * 0.2f, 1f), 1f, 1f);
                 GorillaTagger.Instance.UpdateColor(c.r, c.g, c.b);
                 GorillaComputer.instance.UpdateColor(c.r, c.g, c.b);
                 CosmeticsController.OnPlayerColorSet?.Invoke(c.r, c.g, c.b);
-                GorillaTagger.Instance.myVRRig.SendRPC("RPC_InitializeNoobMaterial", RpcTarget.All, c.r, c.g, c.b);
+                if (inRoom) GorillaTagger.Instance.myVRRig.SendRPC("RPC_InitializeNoobMaterial", RpcTarget.All, c.r, c.g, c.b);
                 PlayerPrefs.SetFloat("redValue", Mathf.Clamp01(c.r));
                 PlayerPrefs.SetFloat("greenValue", Mathf.Clamp01(c.g));
                 PlayerPrefs.SetFloat("blueValue", Mathf.Clamp01(c.b));
                 PlayerPrefs.Save();
 
-                NetworkingLibrary.SendRigPosition(originalPos);
+                if (inRoom) NetworkingLibrary.SendRigPosition(originalPos);
                 delayTimer = Time.time + 1.5f;
             }
         }
